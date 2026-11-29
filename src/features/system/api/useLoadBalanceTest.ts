@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api/client';
+import type { ServiceId } from './useSystemInfo';
 
-export type LoadBalanceTarget = 'core-service' | 'event-service';
+export type LoadBalanceTarget = ServiceId;
 
 export interface LoadBalanceSample {
   instance: string;
@@ -11,12 +12,17 @@ export interface LoadBalanceSample {
 
 const CONCURRENCY = 4;
 
+/** 서비스별 whoami (/api/system/{서비스}/whoami, ADR-0024) */
+const WHOAMI: Record<LoadBalanceTarget, () => ReturnType<typeof apiClient.GET>> = {
+  'user-service': () => apiClient.GET('/api/system/user/whoami'),
+  'point-command': () => apiClient.GET('/api/system/point-command/whoami'),
+  'point-query': () => apiClient.GET('/api/system/point-query/whoami'),
+  'event-service': () => apiClient.GET('/api/system/event/whoami'),
+};
+
 async function whoami(target: LoadBalanceTarget): Promise<LoadBalanceSample> {
   const start = performance.now();
-  const { data } =
-    target === 'core-service'
-      ? await apiClient.GET('/api/system/whoami')
-      : await apiClient.GET('/api/events/system/whoami');
+  const { data } = await WHOAMI[target]();
   const latencyMs = Math.round(performance.now() - start);
   const instance = data?.data?.instance;
   return instance

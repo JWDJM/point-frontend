@@ -3,7 +3,11 @@ import { ArchitectureMap } from '@/features/system/components/ArchitectureMap';
 import { EventServiceCard } from '@/features/system/components/EventServiceCard';
 import { LedgerOverview } from '@/features/system/components/LedgerOverview';
 import { LoadBalancePanel } from '@/features/system/components/LoadBalancePanel';
-import { CoreServiceCard } from '@/features/system/components/CoreServiceCard';
+import {
+  PointCommandCard,
+  PointQueryCard,
+  UserServiceCard,
+} from '@/features/system/components/PointServiceCards';
 import { CURRENT_EVENT_ID } from './currentEvent';
 import styles from './Page.module.css';
 
@@ -17,8 +21,12 @@ export function AdminPage() {
       </div>
       <ArchitectureMap />
       <div className={styles.grid2}>
-        <CoreServiceCard />
+        <UserServiceCard />
         <EventServiceCard />
+      </div>
+      <div className={styles.grid2}>
+        <PointCommandCard />
+        <PointQueryCard />
       </div>
       <div className={styles.grid2}>
         <LedgerOverview />

@@ -71,31 +71,37 @@ describe('상태 색 판정', () => {
 });
 
 describe('deriveTopology', () => {
+  const allOk = {
+    user: 'OK',
+    pointCommand: 'OK',
+    pointQuery: 'OK',
+    event: 'OK',
+    userDb: 'UP',
+    commandDb: 'UP',
+    queryDb: 'UP',
+    commandStream: 'UP',
+    redis: 'UP',
+  } as const;
+
   it('모두 정상', () => {
-    expect(
-      deriveTopology({
-        core: 'OK',
-        database: 'UP',
-        coreStream: 'UP',
-        event: 'OK',
-        redis: 'UP',
-      }),
-    ).toEqual({
+    expect(deriveTopology(allOk)).toEqual({
       browser: 'UP',
       gateway: 'UP',
-      core: 'UP',
+      user: 'UP',
+      pointCommand: 'UP',
+      pointQuery: 'UP',
       event: 'UP',
       database: 'UP',
       redis: 'UP',
     });
   });
 
-  it('DR 모드: event-service 는 점검, 원장 반영 Stream 은 비활성 → Redis 비활성, DB 는 정상', () => {
+  it('DR 모드: event-service 는 점검, 보상 Stream 은 비활성 → Redis 비활성, DB 는 정상', () => {
     const t = deriveTopology({
-      core: 'OK',
-      database: 'UP',
-      coreStream: 'DISABLED',
+      ...allOk,
       event: 'MAINTENANCE',
+      commandStream: 'DISABLED',
+      redis: undefined,
     });
     expect(t.event).toBe('MAINTENANCE');
     expect(t.redis).toBe('DISABLED');
@@ -103,27 +109,53 @@ describe('deriveTopology', () => {
     expect(t.gateway).toBe('UP');
   });
 
-  it('core-service 가 죽으면 DB 상태는 알 수 없고 Redis 는 event-service 점검 값을 쓴다', () => {
-    const t = deriveTopology({ core: 'ERROR', event: 'OK', redis: 'DOWN' });
-    expect(t.core).toBe('DOWN');
+  it('한 서비스라도 DB 에 붙었으면 DB 는 정상 — 다른 서비스의 DOWN 은 그 서비스 문제', () => {
+    const t = deriveTopology({ ...allOk, userDb: 'DOWN', commandDb: 'DOWN' });
+    expect(t.database).toBe('UP');
+  });
+
+  it('응답한 서비스가 모두 DB 장애를 보면 DB 장애', () => {
+    const t = deriveTopology({
+      ...allOk,
+      userDb: 'DOWN',
+      commandDb: 'DOWN',
+      queryDb: 'DOWN',
+    });
+    expect(t.database).toBe('DOWN');
+  });
+
+  it('DB 를 쓰는 서비스가 모두 죽으면 DB 상태는 알 수 없고 Redis 는 event-service 점검 값을 쓴다', () => {
+    const t = deriveTopology({
+      ...allOk,
+      user: 'ERROR',
+      pointCommand: 'ERROR',
+      pointQuery: 'ERROR',
+      redis: 'DOWN',
+    });
+    expect(t.user).toBe('DOWN');
+    expect(t.pointQuery).toBe('DOWN');
     expect(t.database).toBe('UNKNOWN');
     expect(t.redis).toBe('DOWN');
   });
 
   it('Redis 는 event-service 점검을 우선하고, 응답이 끊긴 서비스의 점검 값은 쓰지 않는다', () => {
-    expect(deriveTopology({ core: 'OK', coreStream: 'UP', event: 'OK', redis: 'DOWN' }).redis).toBe(
-      'DOWN',
-    );
+    expect(deriveTopology({ ...allOk, redis: 'DOWN' }).redis).toBe('DOWN');
+    expect(deriveTopology({ ...allOk, event: 'ERROR', redis: 'DOWN' }).redis).toBe('UP');
     expect(
-      deriveTopology({ core: 'OK', coreStream: 'UP', event: 'ERROR', redis: 'DOWN' }).redis,
-    ).toBe('UP');
-    expect(
-      deriveTopology({ core: 'ERROR', coreStream: 'UP', event: 'ERROR', redis: 'UP' }).redis,
+      deriveTopology({ ...allOk, event: 'ERROR', pointCommand: 'ERROR', redis: 'UP' }).redis,
     ).toBe('UNKNOWN');
   });
 
-  it('둘 다 응답이 없으면 게이트웨이부터 의심', () => {
-    expect(deriveTopology({ core: 'ERROR', event: 'ERROR' }).gateway).toBe('DOWN');
+  it('네 서비스 모두 응답이 없을 때만 게이트웨이부터 의심', () => {
+    const down = {
+      user: 'ERROR',
+      pointCommand: 'ERROR',
+      pointQuery: 'ERROR',
+      event: 'ERROR',
+    } as const;
+    expect(deriveTopology(down).gateway).toBe('DOWN');
+    expect(deriveTopology({ ...down, pointQuery: 'OK' }).gateway).toBe('UP');
+    expect(deriveTopology({ ...down, pointQuery: 'LOADING' }).gateway).toBe('UNKNOWN');
   });
 });
 

@@ -24,6 +24,8 @@ npm run gen:api           # point-backend 가 형제 폴더에 있어야 함 (�
   | `/api/events/**` | event-service `:8081` |
   | `/api/points/use`, `/api/system/point-command/**` | point-command `:8082` |
   | `/api/points/**`, `/api/health`, `/api/system/point-query/**` | point-query `:8083` |
+  | `/api/system/user/**` | core-service `:8080` (운영 API) |
+  | `/api/system/event/**` | event-service `:8081` (운영 API) |
   | 그 외 `/api/**` | core-service `:8080` |
 - 인증: `/login`, `/signup`. access token 은 메모리에만(`src/shared/auth/session.ts`), refresh token 은 HttpOnly 쿠키. 새로고침 시 쿠키로 복원, 401 이면 재발급 후 1회 재시도 (`src/shared/api/client.ts`)
 - 로컬 데모 계정: `demo1~5@point.local` / `demo1234!`

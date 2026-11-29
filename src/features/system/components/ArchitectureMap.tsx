@@ -1,5 +1,10 @@
 import { Card } from '@/shared/ui/Card';
-import { useEventServiceInfo, useCoreServiceInfo } from '../api/useSystemInfo';
+import {
+  useEventServiceInfo,
+  usePointCommandInfo,
+  usePointQueryInfo,
+  useUserServiceInfo,
+} from '../api/useSystemInfo';
 import { MapNode } from './MapNode';
 import {
   deriveTopology,
@@ -9,13 +14,16 @@ import {
 } from './systemMetrics';
 import styles from './system.module.css';
 
+// 서비스 4개를 세로로 (point-infra ADR-0024). 노드 높이 62, 간격 10
 const NODES: Record<TopologyNode, { x: number; y: number; title: string; sub: string }> = {
-  browser: { x: 16, y: 123, title: '브라우저', sub: 'React SPA' },
-  gateway: { x: 196, y: 123, title: 'ALB / Gateway', sub: '로컬: Vite proxy' },
-  core: { x: 396, y: 40, title: 'core-service', sub: '/api/** · :8080' },
-  event: { x: 396, y: 206, title: 'event-service', sub: '/api/events/** · :8081' },
-  database: { x: 640, y: 40, title: 'PostgreSQL', sub: 'RDS / Cloud SQL' },
-  redis: { x: 640, y: 206, title: 'Redis', sub: 'ElastiCache · Lua · Stream' },
+  browser: { x: 16, y: 128, title: '브라우저', sub: 'React SPA' },
+  gateway: { x: 196, y: 128, title: 'ALB / Gateway', sub: '로컬: Vite proxy' },
+  user: { x: 396, y: 20, title: 'user-service', sub: '/api/auth · /api/users' },
+  pointCommand: { x: 396, y: 92, title: 'point-command', sub: '/api/points/use' },
+  pointQuery: { x: 396, y: 164, title: 'point-query', sub: '/api/points · /api/health' },
+  event: { x: 396, y: 236, title: 'event-service', sub: '/api/events/**' },
+  database: { x: 640, y: 92, title: 'PostgreSQL', sub: 'RDS / Cloud SQL' },
+  redis: { x: 640, y: 236, title: 'Redis', sub: 'ElastiCache · Lua · Stream' },
 };
 
 interface Edge {
@@ -27,27 +35,36 @@ interface Edge {
 }
 
 const EDGES: Edge[] = [
-  { d: 'M166 154 L196 154', from: 'browser', to: 'gateway' },
-  { d: 'M346 146 C372 146 370 71 396 71', from: 'gateway', to: 'core' },
-  { d: 'M346 162 C372 162 370 237 396 237', from: 'gateway', to: 'event' },
+  { d: 'M166 159 L196 159', from: 'browser', to: 'gateway' },
+  { d: 'M346 150 C372 150 370 51 396 51', from: 'gateway', to: 'user' },
+  { d: 'M346 156 C372 156 370 123 396 123', from: 'gateway', to: 'pointCommand' },
+  { d: 'M346 162 C372 162 370 195 396 195', from: 'gateway', to: 'pointQuery' },
+  { d: 'M346 168 C372 168 370 267 396 267', from: 'gateway', to: 'event' },
+  { d: 'M546 51 C592 51 596 106 640 106', from: 'user', to: 'database' },
   {
-    d: 'M546 71 L640 71',
-    from: 'core',
+    d: 'M546 123 L640 123',
+    from: 'pointCommand',
     to: 'database',
-    label: { x: 556, y: 64, text: 'SQL (원장)' },
+    label: { x: 554, y: 116, text: '원장 쓰기' },
   },
   {
-    d: 'M546 237 L640 237',
+    d: 'M546 195 C592 195 596 140 640 140',
+    from: 'pointQuery',
+    to: 'database',
+    label: { x: 586, y: 186, text: '읽기 전용' },
+  },
+  {
+    d: 'M546 267 L640 267',
     from: 'event',
     to: 'redis',
-    label: { x: 552, y: 254, text: 'Lua 판정 + 기록' },
+    label: { x: 552, y: 284, text: 'Lua 판정 + 기록' },
   },
   {
-    d: 'M680 206 C680 150 540 130 520 102',
+    d: 'M700 236 C700 196 590 176 546 140',
     from: 'redis',
-    to: 'core',
+    to: 'pointCommand',
     async: true,
-    label: { x: 600, y: 150, text: 'Stream 소비 → 원장' },
+    label: { x: 652, y: 214, text: 'Stream 소비 → 원장' },
   },
 ];
 
@@ -56,17 +73,27 @@ const reach = (q: { isError: boolean; data?: { kind: string } }): ServiceReach =
 
 /** 요청이 실제로 흐르는 경로와 각 구간의 실시간 상태 */
 export function ArchitectureMap() {
-  const core = useCoreServiceInfo();
+  const user = useUserServiceInfo();
+  const command = usePointCommandInfo();
+  const query = usePointQueryInfo();
   const evt = useEventServiceInfo();
   // 폴링이 실패해도 TanStack Query 는 이전 data 를 유지한다 → 에러 중에는 이전 점검 값을 쓰지 않는다
-  const coreInfo = !core.isError && core.data?.kind === 'OK' ? core.data.info : undefined;
-  const evtInfo = !evt.isError && evt.data?.kind === 'OK' ? evt.data.info : undefined;
+  const ok = <T,>(q: { isError: boolean; data?: { kind: string; info?: T } }) =>
+    !q.isError && q.data?.kind === 'OK' ? q.data.info : undefined;
+  const userInfo = ok(user);
+  const commandInfo = ok(command);
+  const queryInfo = ok(query);
+  const evtInfo = ok(evt);
 
   const states = deriveTopology({
-    core: reach(core),
-    database: coreInfo?.database.status,
-    coreStream: coreInfo?.rewardStream.status,
+    user: reach(user),
+    pointCommand: reach(command),
+    pointQuery: reach(query),
     event: reach(evt),
+    userDb: userInfo?.database.status,
+    commandDb: commandInfo?.database.status,
+    queryDb: queryInfo?.database.status,
+    commandStream: commandInfo?.rewardStream.status,
     redis: evtInfo?.redis.status,
   });
 
@@ -78,7 +105,7 @@ export function ArchitectureMap() {
       <div className={styles.mapWrap}>
         <svg
           className={styles.map}
-          viewBox="0 28 806 248"
+          viewBox="0 10 806 296"
           role="img"
           aria-label={`구성도: ${summary}`}
         >

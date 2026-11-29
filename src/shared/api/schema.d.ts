@@ -697,7 +697,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** core-service 인스턴스·DB·원장 반영 Stream 상태 (운영/인프라 검증용, OPS_API_ENABLED=false 면 비활성) */
+    /**
+     * core-service 인스턴스·DB·원장 반영 Stream 상태 (운영/인프라 검증용, OPS_API_ENABLED=false 면 비활성)
+     * @deprecated
+     */
     get: {
       parameters: {
         query?: never;
@@ -733,7 +736,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** 응답한 core-service 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음) */
+    /**
+     * 응답한 core-service 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음)
+     * @deprecated
+     */
     get: {
       parameters: {
         query?: never;
@@ -769,7 +775,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** 응답한 event-service 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음) */
+    /**
+     * 응답한 event-service 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음)
+     * @deprecated
+     */
     get: {
       parameters: {
         query?: never;
@@ -806,7 +815,338 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** 원장 집계 + 전체 사용자 최근 활동 (운영/인프라 검증용) */
+    /**
+     * 원장 집계 + 전체 사용자 최근 활동 (운영/인프라 검증용)
+     * @deprecated
+     */
+    get: {
+      parameters: {
+        query?: {
+          recent?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 집계 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LedgerStatsResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/user/info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** user 쪽(현재 core-service) 인스턴스·DB 상태 (운영/인프라 검증용, OPS_API_ENABLED=false 면 비활성). 경로 형식 /api/system/{서비스}/** (ADR-0024) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description DB 가 죽어 있어도 200 — status(UP/DOWN) 로 구분 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PointQuerySystemInfoResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/user/whoami': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 응답한 user 쪽 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 인스턴스 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstanceInfoResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/event/info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** event-service 인스턴스·Redis 상태 — /api/events/system/info 의 새 경로 (ADR-0024). DR 모드에서는 Gateway 가 maintenance 로 보내 503 */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 구성요소가 죽어 있어도 200 — 각 status 로 구분 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['EventSystemInfoResponse'];
+          };
+        };
+        503: components['responses']['EventUnavailable'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/event/whoami': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 응답한 event-service 인스턴스 정보만 — /api/events/system/whoami 의 새 경로 (ADR-0024) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 인스턴스 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstanceInfoResponse'];
+          };
+        };
+        503: components['responses']['EventUnavailable'];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/point-command/info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** point-command 인스턴스·DB·보상 Stream 소비 상태 (운영/인프라 검증용, OPS_API_ENABLED=false 면 비활성). 경로 형식 /api/system/{서비스}/** (ADR-0024) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 구성요소가 죽어 있어도 200 — 각 status(UP/DOWN/DISABLED) 로 구분. 응답 형식은 /api/system/info 와 같다 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CoreServiceSystemInfoResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/point-command/whoami': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 응답한 point-command 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 인스턴스 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstanceInfoResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/point-query/info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** point-query 인스턴스·DB 상태 (운영/인프라 검증용, OPS_API_ENABLED=false 면 비활성). 경로 형식 /api/system/{서비스}/** (ADR-0024) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description DB 가 죽어 있어도 200 — status(UP/DOWN) 로 구분 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PointQuerySystemInfoResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/point-query/whoami': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 응답한 point-query 인스턴스 정보만 (부하 분산 확인용, 외부 점검 없음) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 인스턴스 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstanceInfoResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/point-query/ledger': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 원장 집계 + 전체 사용자 최근 활동 (point-query, 운영/인프라 검증용). /api/system/ledger 와 같은 응답 */
     get: {
       parameters: {
         query?: {
@@ -844,7 +1184,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** event-service 인스턴스·Redis 상태 (ALB 경로 라우팅을 그대로 탐 / DR 모드에서는 503 EVENT_MAINTENANCE) */
+    /**
+     * event-service 인스턴스·Redis 상태 (ALB 경로 라우팅을 그대로 탐 / DR 모드에서는 503 EVENT_MAINTENANCE)
+     * @deprecated
+     */
     get: {
       parameters: {
         query?: never;
@@ -1053,6 +1396,13 @@ export interface components {
         instance: components['schemas']['InstanceInfo'];
         database: components['schemas']['ComponentStatus'];
         rewardStream: components['schemas']['ComponentStatus'];
+      };
+    };
+    PointQuerySystemInfoResponse: {
+      code?: string;
+      data?: {
+        instance: components['schemas']['InstanceInfo'];
+        database: components['schemas']['ComponentStatus'];
       };
     };
     EventSystemInfoResponse: {

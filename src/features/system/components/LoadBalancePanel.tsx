@@ -9,13 +9,15 @@ import { countByInstance } from './systemMetrics';
 import styles from './system.module.css';
 
 const TARGETS: { id: LoadBalanceTarget; label: string }[] = [
-  { id: 'core-service', label: 'core-service' },
-  { id: 'event-service', label: 'event-service' },
+  { id: 'user-service', label: 'user' },
+  { id: 'point-command', label: 'point-command' },
+  { id: 'point-query', label: 'point-query' },
+  { id: 'event-service', label: 'event' },
 ];
 
 /** whoami 를 연속 호출해 응답한 Pod 분포를 그린다 → Service/ALB 부하 분산·HPA/KEDA 확장 확인 */
 export function LoadBalancePanel() {
-  const [target, setTarget] = useState<LoadBalanceTarget>('core-service');
+  const [target, setTarget] = useState<LoadBalanceTarget>('point-query');
   const [count, setCount] = useState(20);
   const [showTable, setShowTable] = useState(false);
   const test = useLoadBalanceTest();
