@@ -14,6 +14,8 @@ export default defineConfig({
     //   /api/system/point-command/**           → point-command (8082)  포인트 사용
     //   /api/points/**, /api/health,
     //   /api/system/point-query/**             → point-query   (8083)  포인트 조회
+    //   /api/system/user/**                    → core-service  (8080)  운영 API (user)
+    //   /api/system/event/**                   → event-service (8081)  운영 API (event)
     //   그 외 /api/**                           → core-service  (8080)
     // Vite 는 위에서부터 접두어로 매칭한다 → 더 구체적인 경로를 먼저 둔다.
     proxy: {
@@ -23,6 +25,8 @@ export default defineConfig({
       '/api/points': 'http://localhost:8083',
       '/api/health': 'http://localhost:8083',
       '/api/system/point-query': 'http://localhost:8083',
+      '/api/system/user': 'http://localhost:8080',
+      '/api/system/event': 'http://localhost:8081',
       '/api': 'http://localhost:8080',
     },
   },

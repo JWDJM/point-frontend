@@ -73,42 +73,67 @@ export function heartbeatTone(lagSeconds: number | null | undefined): Tone {
 export type ServiceReach = 'LOADING' | 'OK' | 'ERROR' | 'MAINTENANCE';
 
 export interface TopologyInput {
-  core: ServiceReach;
-  database?: string;
-  /** core-service 가 본 원장 반영 Stream(Redis) 상태 */
-  coreStream?: string;
+  user: ServiceReach;
+  pointCommand: ServiceReach;
+  pointQuery: ServiceReach;
   event: ServiceReach;
+  /** 각 서비스가 본 DB 상태 (응답한 서비스의 값만 넘긴다) */
+  userDb?: string;
+  commandDb?: string;
+  queryDb?: string;
+  /** point-command 가 본 보상 Stream(Redis) 상태 */
+  commandStream?: string;
+  /** event-service 가 본 Redis 상태 */
   redis?: string;
 }
 
-export type TopologyNode = 'browser' | 'gateway' | 'core' | 'event' | 'database' | 'redis';
+export type TopologyNode =
+  'browser' | 'gateway' | 'user' | 'pointCommand' | 'pointQuery' | 'event' | 'database' | 'redis';
 
 const asState = (s: string | undefined): ComponentState =>
   s === 'UP' || s === 'DOWN' || s === 'DISABLED' ? s : 'UNKNOWN';
 
-/** 두 서비스의 상태 API 결과로 전체 구성도의 노드 상태를 만든다 */
+/** 서비스 4개(ADR-0024)의 상태 API 결과로 전체 구성도의 노드 상태를 만든다 */
 export function deriveTopology(t: TopologyInput): Record<TopologyNode, ComponentState> {
   const service = (r: ServiceReach): ComponentState =>
     r === 'OK' ? 'UP' : r === 'ERROR' ? 'DOWN' : r === 'MAINTENANCE' ? 'MAINTENANCE' : 'UNKNOWN';
-  const reached = [t.core, t.event].some((r) => r === 'OK' || r === 'MAINTENANCE');
-  const bothFailed = t.core === 'ERROR' && t.event === 'ERROR';
-  // Redis 는 판정·보상 기록 측(event-service) 점검을 우선, 없으면 Stream 소비 측(core-service) 점검 결과 (ADR-0019).
-  // 응답이 끊긴 서비스의 (이전) 점검 값은 쓰지 않는다. DR 에서는 둘 다 Redis 를 쓰지 않는다 → DISABLED
+  const reaches = [t.user, t.pointCommand, t.pointQuery, t.event];
+  const reached = reaches.some((r) => r === 'OK' || r === 'MAINTENANCE');
+  const allFailed = reaches.every((r) => r === 'ERROR');
+
+  // DB: 응답한 서비스 중 하나라도 DB 에 붙었으면 DB 는 살아 있다 (나머지의 DOWN 은 그 서비스 쪽 문제일 수 있다).
+  // 응답이 끊긴 서비스의 (이전) 점검 값은 쓰지 않는다.
+  const dbSeen = [
+    t.user === 'OK' ? t.userDb : undefined,
+    t.pointCommand === 'OK' ? t.commandDb : undefined,
+    t.pointQuery === 'OK' ? t.queryDb : undefined,
+  ].map(asState);
+  const database: ComponentState = dbSeen.includes('UP')
+    ? 'UP'
+    : dbSeen.includes('DOWN')
+      ? 'DOWN'
+      : 'UNKNOWN';
+
+  // Redis 는 판정·보상 기록 측(event-service) 점검을 우선, 없으면 Stream 소비 측(point-command) 점검 결과 (ADR-0019).
+  // DR 에서는 둘 다 Redis 를 쓰지 않는다 → DISABLED
   const eventRedis = t.event === 'OK' ? t.redis : undefined;
-  const coreStream = t.core === 'OK' ? t.coreStream : undefined;
+  const commandStream = t.pointCommand === 'OK' ? t.commandStream : undefined;
   const redis = eventRedis
     ? asState(eventRedis)
-    : coreStream
-      ? asState(coreStream)
+    : commandStream
+      ? asState(commandStream)
       : t.event === 'MAINTENANCE'
         ? 'DISABLED'
         : 'UNKNOWN';
+
   return {
     browser: 'UP',
-    gateway: reached ? 'UP' : bothFailed ? 'DOWN' : 'UNKNOWN',
-    core: service(t.core),
+    gateway: reached ? 'UP' : allFailed ? 'DOWN' : 'UNKNOWN',
+    user: service(t.user),
+    pointCommand: service(t.pointCommand),
+    pointQuery: service(t.pointQuery),
     event: service(t.event),
-    database: t.core === 'OK' ? asState(t.database) : 'UNKNOWN',
+    database,
     redis,
   };
 }
