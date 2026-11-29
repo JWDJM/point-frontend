@@ -6,9 +6,9 @@ type Schemas = components['schemas'];
 export type InstanceInfo = Schemas['InstanceInfo'];
 export type ComponentStatus = Schemas['ComponentStatus'];
 /** user-service · point-query: 인스턴스 + DB */
-export type DatabaseServiceInfo = NonNullable<Schemas['PointQuerySystemInfoResponse']['data']>;
+export type DatabaseServiceInfo = NonNullable<Schemas['DatabaseServiceSystemInfoResponse']['data']>;
 /** point-command: 인스턴스 + DB + 보상 Stream 소비 상태 */
-export type PointCommandInfo = NonNullable<Schemas['CoreServiceSystemInfoResponse']['data']>;
+export type PointCommandInfo = NonNullable<Schemas['PointCommandSystemInfoResponse']['data']>;
 export type EventServiceInfo = NonNullable<Schemas['EventSystemInfoResponse']['data']>;
 
 /** 운영 API 를 가진 서비스 (경로 /api/system/{서비스}/**, point-infra ADR-0024) */
