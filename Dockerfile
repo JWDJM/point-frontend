@@ -11,7 +11,7 @@ RUN npm run build
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 # 베이스 태그가 오래돼 OS 패키지(brotli·openssl)에 CRITICAL CVE 가 있다 → 빌드 시 Alpine 보안 패치를 받는다 (#14)
 #   1.30-alpine 으로 올리면 nginx 패키지 자체 CVE 가 남는다(nginx.org 패키지라 apk upgrade 로 안 고쳐짐, 1.30.7 에서 수정)
-#   TODO(#14): nginx-unprivileged 1.30.7+ alpine 이 나오면 지원되는 stable 로 이동
+#   TODO(#35): nginx-unprivileged 1.30.7+ alpine 이 나오면 지원되는 stable 로 이동
 USER root
 RUN apk upgrade --no-cache
 USER 101
