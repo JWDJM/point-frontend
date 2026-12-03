@@ -17,6 +17,7 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 # - 비루트 실행 설정 — nginx-unprivileged 의 Dockerfile 과 같은 내용:
 #   user 지시어 제거(비루트는 바꿀 수 없음), pid·임시 디렉터리를 /tmp 로, 캐시 디렉터리를 uid 101(nginx) 이 쓸 수 있게
 # - 마지막에 바뀐 설정을 확인하고 nginx -t 로 문법 검사 (sed 가 조용히 안 맞으면 빌드 실패)
+#   nginx -t 가 root 로 만든 /tmp/nginx.pid·임시 디렉터리는 지운다 — 남기면 uid 101 이 열지 못해 기동 실패 (/tmp 는 sticky)
 RUN apk upgrade --no-cache \
  && sed -i '/^user /d' /etc/nginx/nginx.conf \
  && sed -i -E 's,(/var)?/run/nginx\.pid,/tmp/nginx.pid,' /etc/nginx/nginx.conf \
@@ -25,7 +26,8 @@ RUN apk upgrade --no-cache \
  && ! grep -q '^user ' /etc/nginx/nginx.conf \
  && grep -q 'pid .*/tmp/nginx.pid' /etc/nginx/nginx.conf \
  && grep -q 'client_body_temp_path /tmp/client_temp' /etc/nginx/nginx.conf \
- && nginx -t
+ && nginx -t \
+ && rm -rf /tmp/nginx.pid /tmp/*_temp
 COPY --from=build /app/dist /usr/share/nginx/html
 # 이미지의 nginx 사용자(uid 101). k8s base/web 의 runAsUser: 101 과 같다
 USER 101
