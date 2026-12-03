@@ -40,6 +40,6 @@ src/
 ```
 
 ## 배포 / DR
-`main` 머지 → 검사·빌드 → **web 컨테이너 이미지**(`Dockerfile`, nginx-unprivileged)를 **ECR + Artifact Registry 에 이중 푸시** → point-infra 에 태그 bump PR → ArgoCD 가 EKS(평시)·GKE(DR)에 `web` 파드로 배포 (ADR-0015).
+`main` 머지 → 검사·빌드 → **web 컨테이너 이미지**(`Dockerfile`, 공식 nginx stable 을 uid 101 비루트로)를 **ECR + Artifact Registry 에 이중 푸시** → point-infra 에 태그 bump PR → ArgoCD 가 EKS(평시)·GKE(DR)에 `web` 파드로 배포 (ADR-0015).
 AWS 장애 시 같은 이미지가 GKE 에서 뜨고, Route 53 이 도메인을 GCP Gateway 로 전환하므로 화면·API 가 같은 출처(`/api/**`)로 그대로 동작한다.
 DR 중 이벤트 API는 `503 EVENT_MAINTENANCE` → 점검 배너 표시 (`features/event/components/MaintenanceBanner.tsx`).

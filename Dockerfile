@@ -8,13 +8,25 @@ RUN npm run build
 
 # --- runtime (non-root, 8080) ---
 # API 라우팅(/api/**)은 클러스터의 Gateway(HTTPRoute)가 담당 → 이 컨테이너는 정적 파일만 서빙
-FROM nginxinc/nginx-unprivileged:1.27-alpine
-# 베이스 태그가 오래돼 OS 패키지(brotli·openssl)에 CRITICAL CVE 가 있다 → 빌드 시 Alpine 보안 패치를 받는다 (#14)
-#   1.30-alpine 으로 올리면 nginx 패키지 자체 CVE 가 남는다(nginx.org 패키지라 apk upgrade 로 안 고쳐짐, 1.30.7 에서 수정)
-#   TODO(#35): nginx-unprivileged 1.30.7+ alpine 이 나오면 지원되는 stable 로 이동
-USER root
-RUN apk upgrade --no-cache
-USER 101
+# 공식 nginx 이미지 + 비루트 설정을 직접 한다 (#35)
+#   nginxinc/nginx-unprivileged 는 2026-10-19 이후 갱신이 멈춰 stable 이 1.30.6 이다 (nginx 패키지 CRITICAL CVE, 1.30.7 에서 수정).
+#   공식 nginx:1.30-alpine 은 1.30.8 (2026-11-25). 1.30 태그라 stable 패치가 나오면 다시 빌드할 때 따라간다
+FROM nginx:1.30-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# - apk upgrade: nginx 릴리스 사이에 나온 Alpine 보안 패치 (#14)
+# - 비루트 실행 설정 — nginx-unprivileged 의 Dockerfile 과 같은 내용:
+#   user 지시어 제거(비루트는 바꿀 수 없음), pid·임시 디렉터리를 /tmp 로, 캐시 디렉터리를 uid 101(nginx) 이 쓸 수 있게
+# - 마지막에 바뀐 설정을 확인하고 nginx -t 로 문법 검사 (sed 가 조용히 안 맞으면 빌드 실패)
+RUN apk upgrade --no-cache \
+ && sed -i '/^user /d' /etc/nginx/nginx.conf \
+ && sed -i -E 's,(/var)?/run/nginx\.pid,/tmp/nginx.pid,' /etc/nginx/nginx.conf \
+ && sed -i '/^http {/a \    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path /tmp/proxy_temp;\n    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n    scgi_temp_path /tmp/scgi_temp;' /etc/nginx/nginx.conf \
+ && chown -R 101:0 /var/cache/nginx && chmod -R g+w /var/cache/nginx \
+ && ! grep -q '^user ' /etc/nginx/nginx.conf \
+ && grep -q 'pid .*/tmp/nginx.pid' /etc/nginx/nginx.conf \
+ && grep -q 'client_body_temp_path /tmp/client_temp' /etc/nginx/nginx.conf \
+ && nginx -t
 COPY --from=build /app/dist /usr/share/nginx/html
+# 이미지의 nginx 사용자(uid 101). k8s base/web 의 runAsUser: 101 과 같다
+USER 101
 EXPOSE 8080
