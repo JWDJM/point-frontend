@@ -22,7 +22,7 @@ jobs:
       - run: npm run build
 
   build-push:
-    # web 컨테이너 이미지(nginx-unprivileged) → ECR + Artifact Registry 이중 푸시 (ADR-0015, ADR-0010)
+    # web 컨테이너 이미지(공식 nginx stable + 비루트 설정, #35) → ECR + Artifact Registry 이중 푸시 (ADR-0015, ADR-0010)
     # 배포는 point-infra 의 ArgoCD 가 담당 (ADR-0012) → 이 레포는 이미지 태그 bump PR 만 만든다
     if: github.ref == 'refs/heads/main'
     needs: check
