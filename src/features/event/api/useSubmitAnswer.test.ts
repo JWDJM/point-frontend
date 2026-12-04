@@ -4,6 +4,7 @@ describe('toAnswerResult', () => {
   it.each([
     [202, 'WON'],
     [200, 'LOST'],
+    [422, 'WRONG'],
     [409, 'DUPLICATE'],
     [410, 'CLOSED'],
   ])('%i → %s', (status, expected) => {

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiClient, ERROR_CODES } from '@/shared/api/client';
 
-export type AnswerResult = 'WON' | 'LOST' | 'DUPLICATE' | 'CLOSED' | 'MAINTENANCE';
+export type AnswerResult = 'WON' | 'LOST' | 'WRONG' | 'DUPLICATE' | 'CLOSED' | 'MAINTENANCE';
 
 /** HTTP 상태 → 화면 상태. 202 당첨은 "지급 예정" (원장 반영은 Redis Stream 경유 비동기) */
 export function toAnswerResult(status: number, errorCode?: string): AnswerResult {
@@ -10,6 +10,8 @@ export function toAnswerResult(status: number, errorCode?: string): AnswerResult
       return 'WON';
     case 200:
       return 'LOST';
+    case 422:
+      return 'WRONG'; // 오답 — 참여 기회 소모 (backend #56)
     case 409:
       return 'DUPLICATE';
     case 410:

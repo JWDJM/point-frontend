@@ -15,6 +15,7 @@ const RESULT: Record<
 > = {
   WON: { title: '당첨됐어요!', sub: (r) => `${r}가 곧 적립돼요`, win: true },
   LOST: { title: '아쉽게도 마감됐어요', sub: () => '다음 퀴즈에 다시 도전해 주세요', win: false },
+  WRONG: { title: '아쉽게도 오답이에요', sub: () => '퀴즈는 한 번만 참여할 수 있어요', win: false },
   DUPLICATE: { title: '이미 참여했어요', sub: () => '퀴즈는 한 번만 참여할 수 있어요', win: false },
   CLOSED: {
     title: '진행 중인 퀴즈가 아니에요',
