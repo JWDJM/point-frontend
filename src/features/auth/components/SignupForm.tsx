@@ -1,10 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/shared/ui/Button';
+import { Icon } from '@/shared/ui/Icon';
 import { Notice } from '@/shared/ui/Notice';
 import { AUTH_FAILURE_MESSAGE, useSignup } from '../api/useAuth';
 import {
   NAME_MAX,
+  PASSWORD_RULES,
   validateEmail,
   validateName,
   validatePassword,
@@ -81,9 +83,20 @@ export function SignupForm({ onSuccess }: { onSuccess: () => void }) {
         label="비밀번호"
         type="password"
         autoComplete="new-password"
-        hint="영문과 숫자를 함께, 8자 이상"
         {...bind('password')}
       />
+      <ul className={styles.rules} aria-label="비밀번호 조건">
+        {PASSWORD_RULES.map((rule) => {
+          const met = rule.test(values.password);
+          return (
+            <li key={rule.key} className={met ? styles.ruleMet : styles.rule}>
+              <Icon name="check" size={14} />
+              {rule.label}
+              <span className={styles.srOnly}>{met ? ' 충족' : ' 미충족'}</span>
+            </li>
+          );
+        })}
+      </ul>
       <TextField
         label="비밀번호 확인"
         type="password"
