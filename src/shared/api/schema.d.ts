@@ -428,8 +428,17 @@ export interface paths {
             'application/json': components['schemas']['ResultResponse'];
           };
         };
-        /** @description 이벤트 없음/마감 (code=CLOSED) */
+        /** @description 이벤트 없음/마감/정답 미설정 (code=CLOSED) */
         410: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ResultResponse'];
+          };
+        };
+        /** @description 오답 (code=WRONG). 참여 기회를 소모한다 — 다시 내면 409. 대소문자·공백은 무시하고 비교 */
+        422: {
           headers: {
             [name: string]: unknown;
           };
@@ -546,6 +555,7 @@ export interface paths {
         query?: {
           stock?: number;
           amount?: number;
+          answer?: string;
         };
         header?: never;
         path: {
@@ -610,7 +620,7 @@ export interface paths {
             'application/json': components['schemas']['EventStatusResponse'];
           };
         };
-        /** @description 입력 오류 (code=INVALID_REQUEST) — stock·amount 는 1 이상, endsAt 은 미래 시각 */
+        /** @description 입력 오류 (code=INVALID_REQUEST) — stock·amount 는 1 이상, endsAt 은 미래 시각, answer 필수 */
         400: {
           headers: {
             [name: string]: unknown;
@@ -716,6 +726,7 @@ export interface paths {
             'application/json': components['schemas']['DatabaseServiceSystemInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -752,6 +763,7 @@ export interface paths {
             'application/json': components['schemas']['InstanceInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -788,6 +800,7 @@ export interface paths {
             'application/json': components['schemas']['EventSystemInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
         503: components['responses']['EventUnavailable'];
       };
     };
@@ -825,6 +838,7 @@ export interface paths {
             'application/json': components['schemas']['InstanceInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
         503: components['responses']['EventUnavailable'];
       };
     };
@@ -862,6 +876,7 @@ export interface paths {
             'application/json': components['schemas']['PointCommandSystemInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -898,6 +913,7 @@ export interface paths {
             'application/json': components['schemas']['InstanceInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -934,6 +950,7 @@ export interface paths {
             'application/json': components['schemas']['DatabaseServiceSystemInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -970,6 +987,7 @@ export interface paths {
             'application/json': components['schemas']['InstanceInfoResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -1008,6 +1026,7 @@ export interface paths {
             'application/json': components['schemas']['LedgerStatsResponse'];
           };
         };
+        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -1155,6 +1174,8 @@ export interface components {
        * @description 참여 마감 시각 (미래, 예: 2026-12-01T12:00:00+09:00)
        */
       endsAt: string;
+      /** @description 퀴즈 정답. 대소문자·모든 공백을 무시하고 비교한다 (예: Pilot Light = pilotlight) */
+      answer: string;
     };
     InstanceInfo: {
       /** @example point-query */
