@@ -105,6 +105,39 @@
   color: var(--critical-text);
 }
 
+/* 가입 비밀번호 조건 — 입력하는 동안 충족한 조건을 초록으로 */
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: -8px; /* 비밀번호 칸에 붙여 보이게 (.form gap 16px) */
+  list-style: none;
+  padding: 0;
+  font-size: 13px;
+}
+
+.rule,
+.ruleMet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.ruleMet {
+  color: var(--good-text);
+  font-weight: 650;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .switch {
   text-align: center;
   font-size: 14px;

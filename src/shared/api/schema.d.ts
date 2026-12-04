@@ -28,7 +28,11 @@ export interface paths {
       };
       responses: {
         201: components['responses']['TokenIssued'];
-        /** @description 입력 형식 오류 (code=INVALID_REQUEST) */
+        /**
+         * @description 입력 오류. 비밀번호 규칙은 어긴 조건마다 code 가 다르다 (#58, 이 순서로 확인):
+         *     PASSWORD_INVALID_CHARACTER(공백·한글 등) → PASSWORD_LENGTH(8~64자) → PASSWORD_MISSING_UPPERCASE → PASSWORD_MISSING_LOWERCASE → PASSWORD_MISSING_DIGIT → PASSWORD_MISSING_SPECIAL.
+         *     그 외 형식 오류(이메일 등)는 INVALID_REQUEST
+         */
         400: {
           headers: {
             [name: string]: unknown;
@@ -1047,7 +1051,7 @@ export interface components {
        * @description 앞뒤 공백 제거 후 소문자로 저장
        */
       email: string;
-      /** @description 영문·숫자 포함 8~64자 (공백 제외 ASCII) */
+      /** @description 대문자·소문자·숫자·특수문자 각 1자 이상, 8~64자 (공백 제외 ASCII). 로그인에는 적용하지 않는다 */
       password: string;
       name: string;
     };
