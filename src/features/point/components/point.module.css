@@ -1,6 +1,6 @@
 /* ---- 잔액 카드 ---- */
 .balanceCard {
-  background: linear-gradient(140deg, #2a78d6 0%, #1c5cab 100%);
+  background: linear-gradient(140deg, #f5902a 0%, #d9650f 100%);
   color: #fff;
   border-radius: var(--radius);
   padding: 24px 22px 18px;
